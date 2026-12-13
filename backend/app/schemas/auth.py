@@ -1,4 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from app.models.user import UserRole
 
 
 class RegisterRequest(BaseModel):
@@ -14,3 +15,21 @@ class RegisterResponse(BaseModel):
     full_name: str
     email: EmailStr
     role: str
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class ProfileResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: EmailStr
+    role: UserRole
