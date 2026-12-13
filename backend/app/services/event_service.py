@@ -99,5 +99,16 @@ def add_event_seats(db: Session, event: Event, seats: int) -> Event:
 
 
 def delete_event(db: Session, event: Event) -> None:
+    active_booking = db.query(Booking.id).filter(
+        Booking.event_id == event.id,
+        Booking.status == BookingStatus.CONFIRMED,
+    ).first()
+    if active_booking:
+        raise HTTPException(status_code=409, detail="Events with active bookings cannot be deleted")
+    historical_booking = db.query(Booking.id).filter(Booking.event_id == event.id).first()
+    if historical_booking:
+        event.status = EventStatus.CANCELLED
+        db.commit()
+        return
     db.delete(event)
     db.commit()

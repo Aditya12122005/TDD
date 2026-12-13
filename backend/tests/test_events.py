@@ -96,3 +96,13 @@ def test_event_validation_rejects_bad_dates_and_price(client, db_session):
     assert response.status_code == 422
 
 
+def test_event_with_active_booking_cannot_be_deleted(client, db_session):
+    admin = admin_headers(db_session)
+    event_id = client.post("/api/events/", json=event_payload(), headers=admin).json()["id"]
+    customer = User(full_name="Buyer", email="delete-buyer@example.com", hashed_password="unused")
+    db_session.add(customer)
+    db_session.commit()
+    token = jwt.encode({"sub": str(customer.id), "exp": datetime.now(timezone.utc) + timedelta(minutes=5)}, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    booking = client.post("/api/bookings/", headers={"Authorization": f"Bearer {token}"}, json={"event_id": event_id, "quantity": 1})
+    assert booking.status_code == 201
+    assert client.delete(f"/api/events/{event_id}", headers=admin).status_code == 409
