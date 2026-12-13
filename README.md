@@ -147,3 +147,4 @@ The initial upgrade creates users when needed and adds the events and bookings s
 ## My AI Usage
 
 AI assistance was used to implement and review application code, tests, and documentation. The original user-provided development request is preserved in `prompts/original-user-request.md`. A complete chat export was not available, so no conversation history has been invented; see `prompts/README.md` for the archive status. Test results and known verification limits are in [docs/test-report.md](docs/test-report.md) and [docs/final-evaluation.md](docs/final-evaluation.md).
+# TDD
