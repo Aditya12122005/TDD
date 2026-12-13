@@ -10,6 +10,7 @@ from app.core.config import settings
 
 # Register models before creating database tables
 from app.models.user import User
+from app.models.event import Event
 
 test_engine = create_engine(
     settings.TEST_DATABASE_URL.replace(
