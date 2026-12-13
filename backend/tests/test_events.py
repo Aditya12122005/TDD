@@ -10,7 +10,7 @@ def admin_headers(db_session):
     admin = User(full_name="Admin", email="events-admin@example.com", hashed_password="unused", role=UserRole.ADMIN)
     db_session.add(admin)
     db_session.commit()
-    token = jwt.encode({"sub": str(admin.id), "exp": datetime.now(timezone.utc) + timedelta(minutes=5)}, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    token = jwt.encode({"sub": str(admin.id), "exp": datetime.now(timezone.utc) + timedelta(hours=1)}, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return {"Authorization": f"Bearer {token}"}
 
 
