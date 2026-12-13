@@ -118,7 +118,7 @@ npm install
 npm run dev
 ```
 
-The frontend reads its API origin from `VITE_API_BASE_URL` (see `frontend/.env.example`).
+During development, the Vite server proxies `/api` requests to the backend at `http://127.0.0.1:8000`. Set `VITE_API_BASE_URL` only when the API has a different origin. Start the backend first, then run Vite.
 
 ## Test execution
 

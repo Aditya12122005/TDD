@@ -1,7 +1,9 @@
 import axios from 'axios'
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
+  // In Vite development, use the same-origin proxy. Deployments can set an absolute API URL.
+  baseURL: import.meta.env.VITE_API_BASE_URL || '',
+  timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -15,5 +17,8 @@ export function getErrorMessage(error) {
   const detail = error?.response?.data?.detail
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail)) return detail.map((item) => item.msg).join(', ')
+  if (!error?.response && (error?.code === 'ECONNABORTED' || error?.code === 'ERR_NETWORK')) {
+    return 'The event service is unavailable. Start the backend and try again.'
+  }
   return error?.message || 'Something went wrong. Please try again.'
 }

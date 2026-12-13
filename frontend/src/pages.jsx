@@ -23,12 +23,21 @@ function EventGrid({ events }) {
 export function HomePage() {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [request, setRequest] = useState(0)
   const [query, setQuery] = useState('')
-  useEffect(() => { api.get('/api/events/', { params: { page_size: 3 } }).then(({ data }) => setEvents(data.items)).catch(() => {}).finally(() => setLoading(false)) }, [])
+  useEffect(() => {
+    let active = true
+    api.get('/api/events/', { params: { page_size: 3 } })
+      .then(({ data }) => { if (active) { setEvents(data.items); setFailed(false) } })
+      .catch(() => { if (active) setFailed(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [request])
   function discover(event) { event.preventDefault(); window.location.href = `/events?q=${encodeURIComponent(query)}` }
   return <>
     <section className="hero-panel"><div className="hero-copy"><div className="eyebrow"><Sparkles size={14} /> REAL MOMENTS, LIVE</div><h1>Make a night<br />of <em>something.</em></h1><p>Discover the shows, sounds, and gatherings that turn an ordinary day into a story worth telling.</p><form className="hero-search" onSubmit={discover}><Search size={19} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Artist, event, or venue" aria-label="Search events" /><button className="button button-dark" type="submit">Explore events <ArrowRight size={16} /></button></form><div className="hero-trust"><span className="avatar-stack"><i>J</i><i>M</i><i>A</i></span><span><b>12k+</b> nights made memorable</span><span className="trust-divider" /><span className="stars">★★★★★</span><span>4.9 attendee rating</span></div></div><div className="hero-visual"><div className="hero-sun" /><div className="hero-poster"><div className="poster-top">UP NEXT · LIVE MUSIC</div><div className="poster-lines">GOOD<br />VIBES<br /><span>ONLY</span></div><div className="poster-bottom"><span>YOUR NEXT GREAT NIGHT</span><span>01 / 26</span></div></div><div className="floating-note"><span className="note-icon"><CalendarDays size={17} /></span><span><b>Live this week</b><small>Good plans start here</small></span><ArrowUpRight size={16} /></div><div className="decor-star">✳</div></div><div className="hero-vertical">FIND YOUR PEOPLE · FEEL THE MOMENT</div></section>
-    <section className="section-block"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">CURATED FOR YOU</div><h2>Worth going out for<span className="brand-dot">.</span></h2></div><Link className="text-link" to="/events">Explore all events <ArrowRight size={16} /></Link></div>{loading ? <Loading label="Finding your next night out…" /> : <EventGrid events={events} />}</section>
+    <section className="section-block"><div className="section-heading"><div><div className="eyebrow eyebrow-muted">CURATED FOR YOU</div><h2>Worth going out for<span className="brand-dot">.</span></h2></div><Link className="text-link" to="/events">Explore all events <ArrowRight size={16} /></Link></div>{loading ? <Loading label="Finding your next night out…" /> : failed ? <EmptyState icon={CalendarDays} title="Events couldn't load" body="The event service isn't responding. Please try again." action={<button className="button button-dark" onClick={() => { setLoading(true); setRequest((value) => value + 1) }}>Try again</button>} /> : <EventGrid events={events} />}</section>
     <section className="feature-strip"><div><span className="feature-icon"><ShieldCheck /></span><h3>Plans you can trust</h3><p>Secure checkout and instant booking confirmation.</p></div><div><span className="feature-icon"><Sparkles /></span><h3>Picked with care</h3><p>Good events, in the places you love.</p></div><div><span className="feature-icon"><Ticket /></span><h3>Easy from here</h3><p>Keep every ticket together in one place.</p></div></section>
     <section className="cta-banner"><div><div className="eyebrow">YOUR NEXT STORY STARTS HERE</div><h2>There's a seat with your name on it.</h2></div><Link className="button button-light" to="/events">Find your event <ArrowRight size={17} /></Link><div className="cta-stamp">✳</div></section>
   </>
@@ -42,14 +51,16 @@ export function EventsPage() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [request, setRequest] = useState(0)
   useEffect(() => {
     api.get('/api/events/search', { params: { q: params.get('q') || undefined, city: params.get('city') || undefined, page, page_size: 9 } })
-      .then(({ data }) => { setEvents(data.items); setTotal(data.total) })
-      .catch(() => { setEvents([]); setTotal(0) })
+      .then(({ data }) => { setEvents(data.items); setTotal(data.total); setFailed(false) })
+      .catch(() => { setEvents([]); setTotal(0); setFailed(true) })
       .finally(() => setLoading(false))
-  }, [params, page])
+  }, [params, page, request])
   function search(e) { e.preventDefault(); setLoading(true); setPage(1); setParams({ ...(q ? { q } : {}), ...(city ? { city } : {}) }) }
-  return <section className="listing-page"><div className="listing-head"><div className="eyebrow eyebrow-muted">YOUR CITY, YOUR SCENE</div><h1>Find your <em>next thing.</em></h1><p>Little plans. Big nights. Find something that feels like you.</p></div><form className="filter-bar" onSubmit={search}><label><Search size={17} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Event, artist, or venue" /></label><label><MapPin size={17} /><input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" /></label><button className="button button-dark">Search events <ArrowRight size={16} /></button></form><div className="results-row"><strong>{total} {total === 1 ? 'event' : 'events'} to explore</strong><span>Sorted by date <ChevronDown size={15} /></span></div>{loading ? <Loading /> : <EventGrid events={events} />}{total > 9 && <div className="pagination"><button className="button button-quiet" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {Math.ceil(total / 9)}</span><button className="button button-quiet" disabled={page >= Math.ceil(total / 9)} onClick={() => setPage(page + 1)}>Next</button></div>}</section>
+  return <section className="listing-page"><div className="listing-head"><div className="eyebrow eyebrow-muted">YOUR CITY, YOUR SCENE</div><h1>Find your <em>next thing.</em></h1><p>Little plans. Big nights. Find something that feels like you.</p></div><form className="filter-bar" onSubmit={search}><label><Search size={17} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Event, artist, or venue" /></label><label><MapPin size={17} /><input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" /></label><button className="button button-dark">Search events <ArrowRight size={16} /></button></form><div className="results-row"><strong>{total} {total === 1 ? 'event' : 'events'} to explore</strong><span>Sorted by date <ChevronDown size={15} /></span></div>{loading ? <Loading /> : failed ? <EmptyState icon={CalendarDays} title="Events couldn't load" body="The event service isn't responding. Please try again." action={<button className="button button-dark" onClick={() => { setLoading(true); setRequest((value) => value + 1) }}>Try again</button>} /> : <EventGrid events={events} />}{total > 9 && <div className="pagination"><button className="button button-quiet" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {Math.ceil(total / 9)}</span><button className="button button-quiet" disabled={page >= Math.ceil(total / 9)} onClick={() => setPage(page + 1)}>Next</button></div>}</section>
 }
 
 export function EventDetailPage() {
