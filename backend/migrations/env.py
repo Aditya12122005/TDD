@@ -8,7 +8,12 @@ from app.database import Base
 from app.models import User, UserRole, Event, EventStatus, Booking, BookingStatus  # noqa: F401
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
+database_url = settings.DATABASE_URL.replace(
+    "postgresql://",
+    "postgresql+psycopg2://",
+    1,
+)
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
@@ -16,14 +21,14 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    context.configure(url=settings.DATABASE_URL, target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"}, compare_type=True)
+    context.configure(url=database_url, target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"}, compare_type=True)
     with context.begin_transaction():
         context.run_migrations()
 
 
 def run_migrations_online() -> None:
     connectable = engine_from_config(
-        {"sqlalchemy.url": settings.DATABASE_URL.replace("%", "%%")},
+        {"sqlalchemy.url": database_url.replace("%", "%%")},
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
